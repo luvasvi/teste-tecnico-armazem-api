@@ -1,0 +1,48 @@
+// datasource e generator
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Modelos de dados baseados nos Requisitos Funcionais
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique // RF001: Nome de categoria deve ser único
+  products  Product[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  sku         String   @unique // RF002: SKU do produto deve ser único
+  name        String
+  description String?
+
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id]) // RF002: Vínculo obrigatório com uma categoria
+
+  stock           Stock?
+  stockMovements  StockMovement[]
+}
+
+model Stock {
+  id        Int     @id @default(autoincrement())
+  quantity  Int     @default(0) // Começa com 0 e não pode ser negativo (regra de negócio na aplicação)
+
+  productId Int     @unique // Relação um-para-um com o Produto
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade) // RF002: Excluir produto remove o estoque
+}
+
+model StockMovement {
+  id        Int      @id @default(autoincrement())
+  type      String   // Representa "ENTRADA" ou "SAIDA"
+  quantity  Int
+  createdAt DateTime @default(now())
+
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+}
